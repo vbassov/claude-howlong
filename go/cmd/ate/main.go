@@ -48,7 +48,7 @@ func usage() {
 		"       ate compare [-id E...] [-session F] [-until TIME] | -report | -invalidate ID... | -rescore [ID...]\n"+
 		"       ate history [-project P] [-everywhere] [-limit N] [-days N] [WORD...]\n"+
 		"       ate autoscore   (Stop hook: reads the hook JSON on stdin)\n"+
-		"       ate sound [on|off|test|status]   (the sound at the end of estimated work)\n"+
+		"       ate sound [on|off|status|list|use NAME|test [NAME]]   (the sound at the end of estimated work)\n"+
 		"       ate calibrate [-days 60] [-out FILE] [-nocache]\n"+
 		"       ate install [-no-hook] [-no-rule] [-no-calibrate] | uninstall [-purge] | sync (plugin session start) | version\n"+
 		"       ate backtest [-folds N -share S] [-bakeoff]\n"+

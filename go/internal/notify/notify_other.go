@@ -3,25 +3,27 @@
 package notify
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 )
 
-// Play tries the sound players a Linux desktop usually has, with the freedesktop "complete" sound, and falls back
-// to the terminal bell when none of them works.
-func Play() error {
+// playFile tries the sound players a Linux desktop usually has and falls back to the terminal bell when none of
+// them works.
+func playFile(path string) error {
 	for _, c := range [][]string{
-		{"paplay", "/usr/share/sounds/freedesktop/stereo/complete.oga"},
-		{"canberra-gtk-play", "-i", "complete"},
-		{"aplay", "-q", "/usr/share/sounds/alsa/Front_Center.wav"},
+		{"paplay", path},
+		{"pw-play", path},
+		{"aplay", "-q", path},
+		{"play", "-q", path},
 	} {
-		if path, err := exec.LookPath(c[0]); err == nil && exec.Command(path, c[1:]...).Run() == nil {
+		if p, err := exec.LookPath(c[0]); err == nil && exec.Command(p, c[1:]...).Run() == nil {
 			return nil
 		}
 	}
 	tty, err := os.OpenFile("/dev/tty", os.O_WRONLY, 0)
 	if err != nil {
-		return err
+		return errors.New("no sound player found (paplay, pw-play, aplay or play)")
 	}
 	defer tty.Close()
 	_, err = tty.WriteString("\a")

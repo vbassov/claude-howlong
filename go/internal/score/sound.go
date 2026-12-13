@@ -1,6 +1,7 @@
 package score
 
 import (
+	"claude-howlong/internal/cclog"
 	"claude-howlong/internal/measure"
 	"claude-howlong/internal/notify"
 )
@@ -9,7 +10,7 @@ import (
 const MinSoundSeconds = 15.0
 
 // PlaySound is what the Stop hook calls; tests replace it so no sound ever plays from a test.
-var PlaySound = func() { _ = notify.Play() }
+var PlaySound = func() { _ = notify.Play(cclog.DataDir, notify.Choice(cclog.DataDir)) }
 
 // WorkTurnEnded says whether the turn that just ended did work that a howlong estimate was made for: the asking
 // session has an estimate whose work has begun (the user gave the go, or the worker already changed something) and
