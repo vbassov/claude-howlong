@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-labelledby="title desc">
+  <title id="title">Claude How Long</title>
+  <desc id="desc">Social preview: Claude How Long. Claude's usual guess of "2-3 days" is struck out, next to a measured estimate curve on a minutes axis: about 7 minutes, likely 4 to 16.</desc>
+  <rect width="1280" height="640" fill="#0B1620"/>
+
+  <g font-family="'Segoe UI', 'SF Pro Display', Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <text x="80" y="232" font-size="84" font-weight="700" fill="#E8F0F5" letter-spacing="-1.5">Claude</text>
+    <text x="80" y="324" font-size="84" font-weight="700" fill="#E8F0F5" letter-spacing="-1.5">How Long</text>
+    <text x="82" y="388" font-size="32" fill="#FFB547">Real minutes for Claude Code tasks.</text>
+    <text x="82" y="480" font-size="26" fill="#C3D1DB">Ask how long a task will take.</text>
+    <text x="82" y="518" font-size="26" fill="#C3D1DB">Get minutes measured on your own machine.</text>
+    <text x="82" y="586" font-size="22" fill="#8CA0AE">Free and open source. A Claude Code plugin.</text>
+
+    <g transform="translate(-200 40) scale(1.25)">
+      <text x="1000" y="62" font-size="14" fill="#6B8190">Claude's usual guess</text>
+      <text x="1000" y="98" font-size="36" fill="#6B8190">2–3 days</text>
+      <path d="M994 84 C 1040 78, 1100 88, 1150 78" fill="none" stroke="#FF6B5E" stroke-width="4" stroke-linecap="round"/>
+
+      <g stroke="#1B2E3D" stroke-width="1" stroke-dasharray="3 5">
+        <line x1="760" y1="120" x2="760" y2="290"/><line x1="880" y1="120" x2="880" y2="290"/>
+        <line x1="1000" y1="120" x2="1000" y2="290"/><line x1="1120" y1="120" x2="1120" y2="290"/>
+      </g>
+
+      <polygon fill="#FFB547" fill-opacity="0.2"
+        points="736,290 736,139.5 748,126.4 760,120.6 772,120.8 784,125.5 796,133.3 808,143.1 820,154.0 832,165.3 844,176.6 856,187.5 868,197.7 880,207.3 892,216.1 904,224.1 916,231.3 928,237.9 940,243.7 952,248.9 964,253.6 976,257.7 988,261.4 1000,264.6 1012,267.5 1024,270.0 1024,290"/>
+      <polyline fill="none" stroke="#FFB547" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"
+        points="640,290.0 652,290.0 664,288.4 676,278.1 688,254.8 700,222.8 712,189.5 724,160.8 736,139.5 748,126.4 760,120.6 772,120.8 784,125.5 796,133.3 808,143.1 820,154.0 832,165.3 844,176.6 856,187.5 868,197.7 880,207.3 892,216.1 904,224.1 916,231.3 928,237.9 940,243.7 952,248.9 964,253.6 976,257.7 988,261.4 1000,264.6 1012,267.5 1024,270.0 1036,272.3 1048,274.3 1060,276.0 1072,277.6 1084,278.9 1096,280.2 1108,281.2 1120,282.2"/>
+
+      <line x1="640" y1="290" x2="1130" y2="290" stroke="#8CA0AE" stroke-width="2"/>
+      <g stroke="#8CA0AE" stroke-width="2">
+        <line x1="640" y1="290" x2="640" y2="298"/><line x1="760" y1="290" x2="760" y2="298"/>
+        <line x1="880" y1="290" x2="880" y2="298"/><line x1="1000" y1="290" x2="1000" y2="298"/>
+        <line x1="1120" y1="290" x2="1120" y2="298"/>
+      </g>
+      <g font-size="15" fill="#8CA0AE" text-anchor="middle">
+        <text x="640" y="318">0</text><text x="760" y="318">5</text><text x="880" y="318">10</text>
+        <text x="1000" y="318">15</text><text x="1120" y="318">20 min</text>
+      </g>
+
+      <line x1="808" y1="290" x2="808" y2="100" stroke="#E8F0F5" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="808" cy="143.1" r="6" fill="#0B1620" stroke="#E8F0F5" stroke-width="3"/>
+      <text x="822" y="112" font-size="27" font-weight="700" fill="#E8F0F5">about 7 min</text>
+
+      <path d="M736 332 V340 H1024 V332" fill="none" stroke="#FFB547" stroke-width="1.8"/>
+      <text x="880" y="362" font-size="17" fill="#FFB547" text-anchor="middle">likely 4–16 min</text>
+    </g>
+  </g>
+</svg>

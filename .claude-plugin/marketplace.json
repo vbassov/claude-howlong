@@ -1,0 +1,17 @@
+{
+  "name": "howlong",
+  "owner": {
+    "name": "Bisho",
+    "url": "https://github.com/vbassov"
+  },
+  "description": "Claude How Long: answers how long a Claude Code task will take, in AI minutes measured on your own machine.",
+  "plugins": [
+    {
+      "name": "howlong",
+      "source": "./",
+      "description": "Ask Claude Code how long a task will take and get an answer in its own working minutes, measured from your local transcripts. Every estimate is scored after the work, and the ranges correct themselves.",
+      "category": "productivity",
+      "tags": ["estimation", "planning", "productivity", "hooks", "subagent"]
+    }
+  ]
+}

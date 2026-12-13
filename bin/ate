@@ -1,0 +1,92 @@
+#!/bin/sh
+# ate - launcher of the claude-howlong program. Runs the installed program; if it is missing or out of date,
+# downloads the one this plugin version was released with from GitHub Releases and checks its SHA-256 against
+# checksums.txt (shipped inside the plugin, so a changed download is refused). Nothing about you is sent.
+# Needs: sh, curl or wget, sha256sum or shasum. Windows: Git Bash (bin/ate.ps1 is the PowerShell twin).
+# ATE_DATA_DIR moves the data folder; ATE_RELEASE_BASE_URL replaces the download folder (mirrors, tests).
+REPO="vbassov/claude-howlong"
+
+case "$0" in */*) here=${0%/*} ;; *) here=. ;; esac
+data="${ATE_DATA_DIR:-${HOME:-$USERPROFILE}/.claude/claude-howlong}"
+dir="$data/bin"
+sums="$here/checksums.txt"
+
+# Fast path, shell built-ins only (this runs after every Claude turn): the program is there and it is the release
+# that checksums.txt lists.
+if [ -f "$dir/ate.asset" ]; then
+  read -r installed <"$dir/ate.asset"
+  listed=
+  if [ -f "$sums" ]; then
+    while read -r _ name; do
+      [ "$name" = "$installed" ] && listed=1
+    done <"$sums"
+  fi
+  if [ -n "$listed" ]; then
+    if [ -f "$dir/ate.exe" ]; then exec "$dir/ate.exe" "$@"; fi
+    if [ -f "$dir/ate" ]; then exec "$dir/ate" "$@"; fi
+  fi
+fi
+
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*) os=windows; ext=.exe ;;
+  Darwin) os=darwin; ext= ;;
+  Linux) os=linux; ext= ;;
+  *) echo "ate: unsupported system $(uname -s)" >&2; exit 1 ;;
+esac
+case "$(uname -m)" in
+  x86_64 | amd64) arch=amd64 ;;
+  arm64 | aarch64) arch=arm64 ;;
+  *) echo "ate: unsupported processor $(uname -m)" >&2; exit 1 ;;
+esac
+bin="$dir/ate$ext"
+
+want=
+asset=
+if [ -f "$sums" ]; then
+  while read -r hash name; do
+    case "$name" in ate_*_"${os}_${arch}$ext") want=$hash; asset=$name ;; esac
+  done <"$sums"
+fi
+if [ -z "$asset" ]; then
+  [ -f "$bin" ] && exec "$bin" "$@"
+  echo "ate: no release is listed for $os/$arch in checksums.txt" >&2
+  exit 1
+fi
+version=${asset#ate_}
+version=${version%%_*}
+
+fetch() {
+  base="${ATE_RELEASE_BASE_URL:-https://github.com/$REPO/releases/download/v$version}"
+  tmp="$dir/.ate.$$"
+  mkdir -p "$dir" || return 1
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL -o "$tmp" "$base/$asset" || { rm -f "$tmp"; return 1; }
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q -O "$tmp" "$base/$asset" || { rm -f "$tmp"; return 1; }
+  else
+    echo "ate: curl or wget is needed to download the program" >&2
+    return 1
+  fi
+  if command -v sha256sum >/dev/null 2>&1; then
+    got=$(sha256sum "$tmp")
+  else
+    got=$(shasum -a 256 "$tmp")
+  fi
+  got=${got%% *}
+  if [ "$got" != "$want" ]; then
+    rm -f "$tmp"
+    echo "ate: the downloaded $asset does not match its checksum; not installed" >&2
+    return 1
+  fi
+  chmod +x "$tmp"
+  # a program that is running cannot be replaced on Windows: the old one keeps working
+  mv -f "$tmp" "$bin" 2>/dev/null || { rm -f "$tmp"; return 1; }
+  printf '%s\n' "$asset" >"$dir/ate.asset"
+}
+
+if ! fetch; then
+  [ -f "$bin" ] && exec "$bin" "$@"
+  echo "ate: could not download $asset" >&2
+  exit 1
+fi
+exec "$bin" "$@"

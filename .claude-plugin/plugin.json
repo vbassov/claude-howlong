@@ -1,0 +1,18 @@
+{
+  "name": "howlong",
+  "displayName": "Claude How Long",
+  "version": "1.0.0",
+  "description": "Ask Claude Code how long a task will take and get an answer in its own working minutes, measured from your local transcripts. Every estimate is scored after the work, and the ranges correct themselves.",
+  "author": {
+    "name": "Bisho",
+    "url": "https://github.com/vbassov"
+  },
+  "homepage": "https://github.com/vbassov/claude-howlong",
+  "repository": "https://github.com/vbassov/claude-howlong",
+  "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/vbassov/claude-howlong#readme",
+  "supportUrl": "https://github.com/vbassov/claude-howlong/issues",
+  "privacyPolicyUrl": "https://github.com/vbassov/claude-howlong/blob/main/PRIVACY.md",
+  "keywords": ["estimation", "time-estimation", "planning", "productivity", "forecasting", "monte-carlo", "hooks", "subagent"]
+}

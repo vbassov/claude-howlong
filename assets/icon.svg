@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Claude How Long icon: a stopwatch dial with an amber arc for the likely range and a needle at the middle estimate">
+  <rect width="512" height="512" rx="112" fill="#0B1620"/>
+  <rect x="226" y="62" width="60" height="22" rx="8" fill="#8CA0AE"/>
+  <rect x="244" y="84" width="24" height="32" fill="#8CA0AE"/>
+  <path d="M171 435.2 A170 170 0 1 1 341 435.2" fill="none" stroke="#24394A" stroke-width="28" stroke-linecap="round"/>
+  <path d="M86 288 A170 170 0 0 1 426 288" fill="none" stroke="#FFB547" stroke-width="28"/>
+  <line x1="256" y1="288" x2="157" y2="189" stroke="#E8F0F5" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="256" cy="288" r="22" fill="#E8F0F5"/>
+  <circle cx="256" cy="288" r="8" fill="#0B1620"/>
+</svg>

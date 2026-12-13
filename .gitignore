@@ -1,0 +1,5 @@
+.remember/
+.claude/settings.local.json
+go/ate
+go/ate.exe
+dist/

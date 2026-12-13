@@ -1,0 +1,68 @@
+name: release
+
+# Push a tag like v1.0.0 (the version in .claude-plugin/plugin.json must be 1.0.0). The workflow tests, builds the
+# program for six systems, publishes them with checksums.txt as a GitHub Release, and commits bin/checksums.txt to
+# main: the plugin's launcher downloads only a file whose SHA-256 is listed there.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: "0"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+          check-latest: true
+
+      - name: The tag matches the plugin version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          test "$(jq -r .version .claude-plugin/plugin.json)" = "$version"
+
+      - name: Test
+        working-directory: go
+        run: go test -count=1 ./...
+
+      - name: Build
+        working-directory: go
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p ../dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            os="${target%/*}"
+            arch="${target#*/}"
+            ext=""
+            if [ "$os" = windows ]; then ext=".exe"; fi
+            GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "-s -w -X main.version=$version" \
+              -o "../dist/ate_${version}_${os}_${arch}${ext}" ./cmd/ate
+          done
+          cd ../dist
+          sha256sum ate_* > checksums.txt
+          cat checksums.txt
+
+      - name: Publish the release
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes
+
+      - name: Pin the checksums in the plugin
+        run: |
+          git fetch origin main
+          git checkout main
+          cp dist/checksums.txt bin/checksums.txt
+          git add bin/checksums.txt
+          git update-index --chmod=+x bin/ate
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Pin the checksums of ${GITHUB_REF_NAME}" || echo "checksums unchanged"
+          git push origin main

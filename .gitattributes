@@ -1,0 +1,4 @@
+# The launcher runs under sh on every system: CRLF would break it (and the checksum list it reads).
+bin/ate text eol=lf
+bin/checksums.txt text eol=lf
+*.sh text eol=lf
