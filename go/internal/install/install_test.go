@@ -195,11 +195,16 @@ func TestAMovedProgramUpdatesTheHookCommand(t *testing.T) {
 }
 
 func TestTheHookCommandReadsTheSameInBashAndPowerShell(t *testing.T) {
-	if got := HookCommand(`C:\Users\me\.claude\claude-howlong\bin\ate.exe`); got != "C:/Users/me/.claude/claude-howlong/bin/ate.exe autoscore" {
+	if got := HookCommand("C:/Users/me/.claude/claude-howlong/bin/ate.exe"); got != "C:/Users/me/.claude/claude-howlong/bin/ate.exe autoscore" {
 		t.Error(got)
 	}
-	if got := HookCommand(`C:\Users\my name\bin\ate.exe`); got != `"C:/Users/my name/bin/ate.exe" autoscore` {
+	if got := HookCommand("C:/Users/my name/bin/ate.exe"); got != `"C:/Users/my name/bin/ate.exe" autoscore` {
 		t.Error(got)
+	}
+	if filepath.Separator == '\\' { // backslash paths only mean something on Windows
+		if got := HookCommand(`C:\Users\my name\bin\ate.exe`); got != `"C:/Users/my name/bin/ate.exe" autoscore` {
+			t.Error(got)
+		}
 	}
 	for _, c := range []string{"/home/me/.claude/claude-howlong/bin/ate autoscore", `"C:/a b/.claude/claude-howlong/bin/ate.exe" autoscore`} {
 		if !ours(c) {
