@@ -84,7 +84,9 @@ func TestHooksPointAtFilesThatExistAndFollowTheDirectoryRules(t *testing.T) {
 	for event, groups := range cfg.Hooks {
 		for _, g := range groups {
 			for _, h := range g.Hooks {
-				if !h.Async {
+				// The only hook that may block prints the rule: its text reaches Claude only when the hook runs
+				// before the first prompt, and a plain echo ends at once.
+				if !h.Async && !strings.HasPrefix(h.Command, "echo ") {
 					t.Errorf("%s: the plugin's hooks must never block Claude Code", event)
 				}
 				for _, m := range path.FindAllStringSubmatch(h.Command, -1) {
@@ -98,6 +100,49 @@ func TestHooksPointAtFilesThatExistAndFollowTheDirectoryRules(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestSessionStartPrintsTheRuleThatNamesTheAgentAndTheSkill(t *testing.T) {
+	var cfg struct {
+		Hooks map[string][]struct {
+			Hooks []struct {
+				Command string `json:"command"`
+				Async   bool   `json:"async"`
+			} `json:"hooks"`
+		} `json:"hooks"`
+	}
+	load(t, "hooks/hooks.json", &cfg)
+	var rule string
+	for _, g := range cfg.Hooks["SessionStart"] {
+		for _, h := range g.Hooks {
+			if strings.HasPrefix(h.Command, "echo ") {
+				if h.Async {
+					t.Error("the rule must print before the first prompt: the hook cannot be async")
+				}
+				rule = h.Command
+			}
+		}
+	}
+	if rule == "" {
+		t.Fatal("no SessionStart hook prints the rule")
+	}
+	for _, want := range []string{"Never state how long", "howlong:time-estimator", "howlong:estimate-here"} {
+		if !strings.Contains(rule, want) {
+			t.Errorf("the rule lacks %q", want)
+		}
+	}
+	// the names it gives must be the real ones: the agent file and the command file
+	if !strings.Contains(file(t, "agents/time-estimator.md"), "name: time-estimator") {
+		t.Error("the agent is not called time-estimator")
+	}
+	if file(t, "commands/estimate-here.md") == "" {
+		t.Error("the command file is empty")
+	}
+	// a plain echo must read the same in sh and in PowerShell: no quotes inside, no special characters
+	text := strings.TrimSuffix(strings.TrimPrefix(rule, `echo "`), `"`)
+	if strings.ContainsAny(text, "\"'`$!&|<>;()") {
+		t.Errorf("the rule text has characters that differ between shells: %s", text)
 	}
 }
 

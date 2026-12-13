@@ -1,6 +1,6 @@
 ---
 name: time-estimator
-description: Estimates how long a Claude Code worker will take to execute a task, as AI wall-clock time, not human time. Inspects the repo read-only, writes 2-3 concrete scenarios of the worker's tool calls, and converts them into P10/P50/P90 with rates measured from this machine's own transcripts. Use when the user asks how long a task will take, or before planning or scheduling work for Claude Code.
+description: Estimates how long a Claude Code worker will take to execute a task, as AI wall-clock time, not human time. Inspects the repo read-only, writes 2-3 concrete scenarios of the worker's tool calls, and converts them into P10/P50/P90 with rates measured from this machine's own transcripts. Use when the user asks how long a task will take, before planning or scheduling work for Claude Code, and whenever you are about to tell the user how long something will take: never state a duration from your own judgment.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---

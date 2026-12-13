@@ -8,6 +8,11 @@
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/ate\" sync || powershell -NoProfile -ExecutionPolicy Bypass -File \"${CLAUDE_PLUGIN_ROOT}/bin/ate.ps1\" sync",
             "timeout": 300,
             "async": true
+          },
+          {
+            "type": "command",
+            "command": "echo \"claude-howlong is installed. Never state how long a task will take, in minutes, hours or days, from your own judgment. When you need a duration, delegate to the howlong:time-estimator agent, or use the howlong:estimate-here skill when the work continues in this session. If a time is not needed, do not give one.\"",
+            "timeout": 10
           }
         ]
       }

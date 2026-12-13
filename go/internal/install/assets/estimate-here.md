@@ -1,5 +1,5 @@
 ---
-description: Estimate AI execution time in this session before doing a task (no separate estimator session), then wait for approval
+description: Estimate AI execution time in this session before doing a task (no separate estimator session), then wait for approval. Use whenever you are about to tell the user how long something will take and the work continues in this session.
 argument-hint: <task>
 ---
 
