@@ -263,6 +263,7 @@ func TestWorkBeforeALaterHumanMessageIsCounted(t *testing.T) {
 	// In-session flow: the worker proceeds right after the estimate, a human message comes later.
 	e, _ := compareSetup(t)
 	tr := testkit.New(e.base)
+	ed(tr) // a change: the worker did not wait for a go
 	for range 5 {
 		rd(tr, 10, 2) // 60 s of work, no human message yet
 	}
@@ -276,7 +277,7 @@ func TestWorkBeforeALaterHumanMessageIsCounted(t *testing.T) {
 	}
 	near(t, "start", act.Start, e.base, 0.001)
 	near(t, "human s", act.HumanMin*60, 300, 0.001)
-	near(t, "active s", act.ActiveMin*60, 65, 0.001)
+	near(t, "active s", act.ActiveMin*60, 66.1, 0.001)
 }
 
 func TestPresentingTheEstimateThenWaitingForGoIsNotWork(t *testing.T) {

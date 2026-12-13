@@ -22,6 +22,9 @@ func (e *env) lead(thenHuman bool, ids ...string) *testkit.Transcript {
 	tr.TurnWith(testkit.TurnOpts{Dur: 3}, agent)
 	tr.ResultWith(agent, testkit.ResultOpts{Gap: 1, Text: "Spawned successfully."})
 	tr.TurnWith(testkit.TurnOpts{Dur: 2})
+	edit := tr.Tool("Edit", obj{"file_path": "plan.md"}) // the lead changes something: the task has begun
+	tr.TurnWith(testkit.TurnOpts{Dur: 1}, edit)
+	tr.ResultWith(edit, testkit.ResultOpts{Gap: 0.5})
 	if thenHuman {
 		tr.Human("next thing", 600, true, false)
 		tr.TurnWith(testkit.TurnOpts{Dur: 2})

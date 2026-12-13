@@ -56,31 +56,52 @@ func IsWork(t *cclog.Tool) bool {
 	return !(t.Name == "Bash" && estimatorCommand(t.Command))
 }
 
-// WorkStart is when the work began: normally the first human message after the estimate (the "go"); but if the
-// worker already made real tool calls before any human message, the work began at the estimate itself.
-func WorkStart(events []cclog.Event, estTS, until float64) float64 {
-	firstHuman, found := 0.0, false
+// FirstHuman is the time of the first human message in [estTS, until]: the "go" that follows an estimate.
+func FirstHuman(events []cclog.Event, estTS, until float64) (float64, bool) {
 	for i := range events {
 		e := &events[i]
 		if e.Kind == cclog.KindHuman && estTS <= e.TS && e.TS <= until {
-			firstHuman, found = e.TS, true
-			break
+			return e.TS, true
 		}
 	}
-	if !found {
-		return estTS
-	}
+	return 0, false
+}
+
+// workBefore says whether the worker changed something (an Edit or Write call) in a turn that ended after the
+// estimate and before limit. Reading, searching and running commands do not count: right after an estimate the
+// worker often reads, measures or reports while it waits for the go, and that is not the task. Counting them made
+// the user's "go" look like a new request, which closed the window before the work began.
+func workBefore(events []cclog.Event, estTS, limit float64) bool {
 	for i := range events {
 		e := &events[i]
-		if e.Kind == cclog.KindTurn && estTS <= e.End && e.End < firstHuman {
+		if e.Kind == cclog.KindTurn && estTS <= e.End && e.End < limit {
 			for j := range e.Tools {
-				if IsWork(&e.Tools[j]) {
-					return estTS
+				if cclog.EditTools[e.Tools[j].Name] {
+					return true
 				}
 			}
 		}
 	}
+	return false
+}
+
+// WorkStart is when the work began: normally the first human message after the estimate (the "go"); but if the
+// worker already changed something before any human message, the work began at the estimate itself.
+func WorkStart(events []cclog.Event, estTS, until float64) float64 {
+	firstHuman, found := FirstHuman(events, estTS, until)
+	if !found || workBefore(events, estTS, firstHuman) {
+		return estTS
+	}
 	return firstHuman
+}
+
+// WorkBegun says whether the estimated work has started: the user gave the go, or the worker already changed
+// something. While it is false the session has only shown the estimate.
+func WorkBegun(events []cclog.Event, estTS, until float64) bool {
+	if _, found := FirstHuman(events, estTS, until); found {
+		return true
+	}
+	return workBefore(events, estTS, math.Inf(1))
 }
 
 // Split says where the active time of a window went.

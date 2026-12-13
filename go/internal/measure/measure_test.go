@@ -142,6 +142,65 @@ func TestANoticeIsNotTheGo(t *testing.T) {
 	near(t, "work start", got, base+4+30+300)
 }
 
+func goTime(t *testing.T, evs []cclog.Event) float64 {
+	t.Helper()
+	for i := range evs {
+		if evs[i].Kind == cclog.KindHuman {
+			return evs[i].TS
+		}
+	}
+	t.Fatal("no human message")
+	return 0
+}
+
+// Right after the estimate the worker often reads, measures or reports: that is not the task. The go starts it.
+func TestReadsAndCommandsAfterTheEstimateDoNotStartTheWork(t *testing.T) {
+	tr := testkit.New(base)
+	tr.TurnWith(testkit.TurnOpts{Dur: 4}) // the estimate is shown
+	read := tr.Tool("Read", testkit.Obj{"file_path": "a.py"})
+	run := tr.Tool("Bash", testkit.Obj{"command": "jq . usage.json"})
+	tr.TurnWith(testkit.TurnOpts{Dur: 5}, read, run)
+	tr.Result(read)
+	tr.Result(run)
+	tr.Human("go", 300, true, false)
+	edit := tr.Tool("Edit", testkit.Obj{"file_path": "a.py"})
+	tr.TurnWith(testkit.TurnOpts{Dur: 5}, edit)
+	tr.Result(edit)
+	evs := events(t, tr, cclog.DefaultOptions())
+	near(t, "work start", WorkStart(evs, base, math.Inf(1)), goTime(t, evs))
+	if !WorkBegun(evs, base, math.Inf(1)) {
+		t.Error("the go was given, so the work has begun")
+	}
+}
+
+// A worker that changes a file before any human message started the task by itself: the work began at the estimate.
+func TestAnEditBeforeTheGoStartsTheWorkAtTheEstimate(t *testing.T) {
+	tr := testkit.New(base)
+	edit := tr.Tool("Edit", testkit.Obj{"file_path": "a.py"})
+	tr.TurnWith(testkit.TurnOpts{Dur: 5}, edit)
+	tr.Result(edit)
+	evs := events(t, tr, cclog.DefaultOptions())
+	near(t, "no human yet", WorkStart(evs, base, math.Inf(1)), base)
+	if !WorkBegun(evs, base, math.Inf(1)) {
+		t.Error("an edit shows the work has begun")
+	}
+	tr.Human("thanks", 60, true, false)
+	evs = events(t, tr, cclog.DefaultOptions())
+	near(t, "with a later message", WorkStart(evs, base, math.Inf(1)), base)
+}
+
+// An estimate that was only shown (a text answer, some reading) has not started any work.
+func TestAnEstimateThatWasOnlyShownHasNotStartedTheWork(t *testing.T) {
+	tr := testkit.New(base)
+	read := tr.Tool("Read", testkit.Obj{"file_path": "a.py"})
+	tr.TurnWith(testkit.TurnOpts{Dur: 5}, read)
+	tr.Result(read)
+	evs := events(t, tr, cclog.DefaultOptions())
+	if WorkBegun(evs, base, math.Inf(1)) {
+		t.Error("reading is not the task")
+	}
+}
+
 func TestCompactionIsNotAHumanWait(t *testing.T) {
 	tr := testkit.New(base)
 	tr.Human("go", 1, true, false)

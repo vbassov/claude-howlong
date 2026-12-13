@@ -24,12 +24,13 @@ type env struct {
 	base    float64
 	session string
 	spawned int
+	played  int // times the Stop hook played the end-of-work sound
 }
 
 func setup(t *testing.T) *env {
 	t.Helper()
 	dir := t.TempDir()
-	oldP, oldD, oldS := cclog.ProjectsDir, cclog.DataDir, SpawnCalibrate
+	oldP, oldD, oldS, oldSound := cclog.ProjectsDir, cclog.DataDir, SpawnCalibrate, PlaySound
 	cclog.ProjectsDir, cclog.DataDir = filepath.Join(dir, "projects"), filepath.Join(dir, "data")
 	if err := os.MkdirAll(cclog.DataDir, 0o755); err != nil {
 		t.Fatal(err)
@@ -37,7 +38,12 @@ func setup(t *testing.T) *env {
 	e := &env{t: t, base: float64(time.Now().UnixNano())/1e9 - 3600,
 		session: filepath.Join(cclog.ProjectsDir, "C--Work-demo", "s1.jsonl")}
 	SpawnCalibrate = func() error { e.spawned++; return nil }
-	t.Cleanup(func() { store.Reset(); cclog.ProjectsDir, cclog.DataDir, SpawnCalibrate = oldP, oldD, oldS })
+	PlaySound = func() { e.played++ } // a test must never make a sound
+	t.Setenv("ATE_SOUND", "")
+	t.Cleanup(func() {
+		store.Reset()
+		cclog.ProjectsDir, cclog.DataDir, SpawnCalibrate, PlaySound = oldP, oldD, oldS, oldSound
+	})
 	return e
 }
 
@@ -112,6 +118,13 @@ func near(t *testing.T, name string, got, want, delta float64) {
 	if math.Abs(got-want) > delta {
 		t.Errorf("%s: got %.3f, want %.3f (±%.3f)", name, got, want, delta)
 	}
+}
+
+// ed is one quick Edit: the worker changed something, so the task has begun.
+func ed(tr *testkit.Transcript) {
+	edit := tr.Tool("Edit", obj{"file_path": "a.py"})
+	tr.TurnWith(testkit.TurnOpts{Dur: 1}, edit)
+	tr.ResultWith(edit, testkit.ResultOpts{Gap: 0.1})
 }
 
 func rd(tr *testkit.Transcript, dur, gap float64) {

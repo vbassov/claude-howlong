@@ -16,6 +16,7 @@ import (
 
 	"claude-howlong/internal/cclog"
 	"claude-howlong/internal/estimate"
+	"claude-howlong/internal/notify"
 	"claude-howlong/internal/rates"
 	"claude-howlong/internal/store"
 )
@@ -350,4 +351,7 @@ func Hook(stdin io.Reader, now float64) {
 		lines = append(lines, stamp()+" recalibrating rates.json in the background")
 	}
 	logf(lines...)
+	if notify.Enabled(cclog.DataDir) && WorkTurnEnded(hook.TranscriptPath, now) {
+		PlaySound()
+	}
 }

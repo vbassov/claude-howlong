@@ -32,6 +32,7 @@ func twoEstimates(base float64) *testkit.Transcript {
 		run := tr.Tool("Bash", obj{"command": "~/.claude/claude-howlong/bin/ate estimate -"})
 		tr.TurnWith(testkit.TurnOpts{Dur: 1}, run)
 		tr.ResultWith(run, testkit.ResultOpts{Gap: 0.001, Text: "Estimate " + c.id + " | P50 ..."})
+		ed(tr) // the worker proceeds at once: it changes something, not just reads
 		for range c.work {
 			rd(tr, 9, 1)
 		}
@@ -71,17 +72,18 @@ func TestEachEstimateWindowEndsAtTheNextOne(t *testing.T) {
 	e := setup(t)
 	e.writeEstimates(scenarioOnly("E1", e.base+0.5), scenarioOnly("E2", e.base+100.5), scenarioOnly("E-other", e.base))
 	tr := twoEstimates(e.base)
-	// a reply between the two estimates: it goes in after E1's last result
+	// a reply between the two estimates: it goes in after E1's last result (2 lines for the estimate, 2 for the
+	// edit, 2 for each of the 3 reads)
 	reply := map[string]any{"type": "user", "message": map[string]any{"role": "user", "content": "ok"},
-		"timestamp": tr.Lines[7]["timestamp"], "cwd": tr.CWD, "isSidechain": false}
-	tr.Lines = append(tr.Lines[:8], append([]testkit.Obj{reply}, tr.Lines[8:]...)...)
+		"timestamp": tr.Lines[9]["timestamp"], "cwd": tr.CWD, "isSidechain": false}
+	tr.Lines = append(tr.Lines[:10], append([]testkit.Obj{reply}, tr.Lines[10:]...)...)
 	e.write(tr)
 	eq(t, scoreIDs(t, e, e.base+500), []string{"E1", "E2"})
 	got := e.actuals()
 	if len(got) != 2 || got["E1"].Actual["reads"] != 3 || got["E2"].Actual["reads"] != 2 {
 		t.Errorf("%+v", got)
 	}
-	near(t, "E1 active s", *got["E1"].ActiveMin*60, 30, 1)
+	near(t, "E1 active s", *got["E1"].ActiveMin*60, 31.1, 1) // 30 s of reading plus the edit
 	if got["E1"].ExactSession == nil || !*got["E1"].ExactSession {
 		t.Error("session not exact")
 	}
@@ -107,6 +109,7 @@ func TestNextUserMessageEndsTheTask(t *testing.T) {
 	run := tr.Tool("Bash", obj{"command": "~/.claude/claude-howlong/bin/ate estimate -"})
 	tr.TurnWith(testkit.TurnOpts{Dur: 1}, run)
 	tr.ResultWith(run, testkit.ResultOpts{Gap: 0.001, Text: "Estimate E1"})
+	ed(tr)
 	for range 3 {
 		rd(tr, 9, 1)
 	}
