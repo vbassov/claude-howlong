@@ -1,7 +1,7 @@
 {
   "name": "howlong",
   "displayName": "Claude How Long",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Ask Claude Code how long a task will take and get an answer in its own working minutes, measured from your local transcripts. Every estimate is scored after the work, and the ranges correct themselves.",
   "author": {
     "name": "Bisho",
