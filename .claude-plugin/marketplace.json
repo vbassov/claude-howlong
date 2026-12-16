@@ -4,12 +4,12 @@
     "name": "Bisho",
     "url": "https://github.com/vbassov"
   },
-  "description": "Claude How Long: answers how long a Claude Code task will take, in AI minutes measured on your own machine.",
+  "description": "How Long estimates task duration in Claude Code and Codex using your local sessions.",
   "plugins": [
     {
       "name": "howlong",
       "source": "./",
-      "description": "Ask Claude Code how long a task will take and get an answer in its own working minutes, measured from your local transcripts. Every estimate is scored after the work, and the ranges correct themselves.",
+      "description": "Estimate active working minutes from local Claude Code or Codex sessions and compare predictions with measured work.",
       "category": "productivity",
       "tags": ["estimation", "planning", "productivity", "hooks", "subagent"]
     }

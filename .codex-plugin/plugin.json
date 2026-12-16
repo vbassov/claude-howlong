@@ -1,0 +1,7 @@
+{
+  "name": "howlong",
+  "version": "1.2.0",
+  "description": "Estimate Codex task duration from local sessions and compare predictions with measured work.",
+  "skills": "./codex-skills/",
+  "hooks": "./hooks/codex.json"
+}

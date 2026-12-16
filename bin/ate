@@ -7,9 +7,22 @@
 REPO="vbassov/claude-howlong"
 
 case "$0" in */*) here=${0%/*} ;; *) here=. ;; esac
+if [ "$1" = codex ]; then
+  shift
+  export ATE_PROVIDER=codex
+fi
+if [ "$ATE_PROVIDER" = codex ]; then
+  export ATE_DATA_DIR="${ATE_DATA_DIR:-${CODEX_HOME:-${HOME:-$USERPROFILE}/.codex}/howlong}"
+fi
 data="${ATE_DATA_DIR:-${HOME:-$USERPROFILE}/.claude/claude-howlong}"
 dir="$data/bin"
 sums="$here/checksums.txt"
+
+# The last Claude-only release cannot read rollouts. Until the next
+# checksum pin, use a local build in the Codex data directory.
+if [ "$ATE_PROVIDER" = codex ] && [ -f "$sums" ] && grep -q '  ate_1\.1\.0_' "$sums"; then
+  sums=
+fi
 
 # Fast path, shell built-ins only (this runs after every Claude turn): the program is there and it is the release
 # that checksums.txt lists.

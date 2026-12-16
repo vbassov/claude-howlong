@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$PLUGIN_ROOT/bin/ate\" codex sync",
+            "commandWindows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"[Console]::In.ReadToEnd() | & (Join-Path ([Environment]::GetEnvironmentVariable('PLUGIN_ROOT')) 'bin/ate.ps1') codex sync\"",
+            "timeout": 300,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$PLUGIN_ROOT/bin/ate\" codex autoscore",
+            "commandWindows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"[Console]::In.ReadToEnd() | & (Join-Path ([Environment]::GetEnvironmentVariable('PLUGIN_ROOT')) 'bin/ate.ps1') codex autoscore\"",
+            "timeout": 120,
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}

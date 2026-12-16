@@ -92,11 +92,11 @@ func calibrate(args []string) {
 	fmt.Printf("Transcripts read: %d (last %d days) -> %s\n", r.Files, r.Days, target)
 	if r.Files > 0 && res.Acc.TurnsSeen == 0 {
 		fmt.Println("FORMAT CHECK FAILED: transcripts exist but no model turns were recognized. " +
-			"Claude Code probably changed its log format; only the cclog package needs updating.")
+			"The client probably changed its log format; only the cclog package needs updating.")
 	} else if res.Acc.TurnsSeen > 0 && res.Acc.TurnsWithUsage == 0 {
 		fmt.Println("FORMAT CHECK FAILED: turns found but no token usage fields; context-size rates are unusable. Update the cclog package.")
 	} else if len(r.Models) == 0 {
-		fmt.Printf("No model has %d+ measured turns yet. Use Claude Code a bit more, then rerun.\n", rates.MinModelTurns)
+		fmt.Printf("No model has %d+ measured turns yet. Use the assistant a bit more, then rerun.\n", rates.MinModelTurns)
 	}
 	names := make([]string, 0, len(r.Models))
 	for n := range r.Models {

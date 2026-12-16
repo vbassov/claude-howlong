@@ -281,6 +281,18 @@ func ResolveWindow(est estimate.Record, session string, now, nextTS, until float
 			break
 		}
 	}
+	// A Codex Stop also fires when the assistant only presented the estimate.
+	// Avoid learning the cost of the answer while the user considers it.
+	if cclog.Codex && !measure.WorkBegun(main, est.TS, until) {
+		hasTurn = false
+		for _, e := range main {
+			for i := range e.Tools {
+				if measure.IsWork(&e.Tools[i]) {
+					hasTurn = true
+				}
+			}
+		}
+	}
 	if !hasTurn {
 		return Window{Kind: "none"}
 	}

@@ -1,4 +1,4 @@
-// Package cclog reads Claude Code transcripts (~/.claude/projects/**/*.jsonl) and classifies what is in them.
+// Package cclog reads Claude Code transcripts and Codex rollouts and classifies what is in them.
 //
 // It is the only package that knows the transcript format. Streamed
 // assistant chunks are merged by requestId with the highest usage kept, tool time is the gap from tool_use to
@@ -7,7 +7,7 @@
 package cclog
 
 // ParserVersion changes whenever what the parser emits for the same bytes changes. Caches key on it.
-const ParserVersion = 1
+const ParserVersion = 2
 
 // Thresholds shared by calibration, scoring and the backtest.
 const (

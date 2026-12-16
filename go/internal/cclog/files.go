@@ -14,10 +14,19 @@ import (
 	"github.com/valyala/fastjson"
 )
 
-// Where Claude Code keeps transcripts, and where the estimator keeps its own data. Tests point both at a temp folder.
+// Explicit opt-in keeps Claude's defaults even in a shell started by Codex.
+var Codex = os.Getenv("ATE_PROVIDER") == "codex"
+
+func providerPath(claude, codex string) string {
+	if Codex {
+		return filepath.Join(envOr("CODEX_HOME", homeJoin(".codex")), codex)
+	}
+	return homeJoin(".claude", claude)
+}
+
 var (
-	ProjectsDir = envOr("ATE_PROJECTS_DIR", homeJoin(".claude", "projects"))
-	DataDir     = envOr("ATE_DATA_DIR", homeJoin(".claude", "claude-howlong"))
+	ProjectsDir = envOr("ATE_PROJECTS_DIR", providerPath("projects", "sessions"))
+	DataDir     = envOr("ATE_DATA_DIR", providerPath("claude-howlong", "howlong"))
 )
 
 // envOr lets a trial run point the program at another folder without touching the real history.
@@ -69,6 +78,9 @@ func TranscriptCWD(path string, maxLines int) string {
 		line, err := r.ReadBytes('\n')
 		if bytes.Contains(line, []byte(`"cwd"`)) {
 			if v, perr := p.ParseBytes(line); perr == nil {
+				if str(v.Get("type")) == "session_meta" {
+					return NormPath(str(v.Get("payload", "cwd")))
+				}
 				if cwd := str(v.Get("cwd")); cwd != "" {
 					return NormPath(cwd)
 				}
@@ -93,13 +105,20 @@ type TurnSettings struct {
 func LatestTurnSettings(project string, maxFiles int, tailBytes int64) TurnSettings {
 	var found TurnSettings
 	entries, _ := filepath.Glob(filepath.Join(ProjectsDir, "*", "*.jsonl"))
+	if Codex {
+		entries = FindTranscripts(0)
+	}
 	type item struct {
 		path string
 		mod  time.Time
 	}
+	thread := os.Getenv("CODEX_THREAD_ID")
 	var files []item
 	for _, p := range entries {
 		if info, err := os.Stat(p); err == nil {
+			if Codex && thread != "" && strings.HasSuffix(p, "-"+thread+".jsonl") {
+				return codexSettings(p, tailBytes)
+			}
 			files = append(files, item{p, info.ModTime()})
 		}
 	}
@@ -111,6 +130,12 @@ func LatestTurnSettings(project string, maxFiles int, tailBytes int64) TurnSetti
 	var p fastjson.Parser
 	for _, it := range files {
 		if TranscriptCWD(it.path, 200) != want {
+			continue
+		}
+		if Codex {
+			if settings := codexSettings(it.path, tailBytes); settings.Model != "" {
+				return settings
+			}
 			continue
 		}
 		data := readTail(it.path, tailBytes)
@@ -147,9 +172,43 @@ func readTail(path string, tail int64) []byte {
 	if err != nil {
 		return nil
 	}
-	if off := info.Size() - tail; off > 0 {
+	if off := info.Size() - tail; tail > 0 && off > 0 {
 		_, _ = f.Seek(off, io.SeekStart)
 	}
 	data, _ := io.ReadAll(f)
 	return data
+}
+
+// Codex writes turn_context once per user task, possibly megabytes before
+// the most recent usage record. Fall back to the full file on long tasks.
+func codexSettings(path string, tail int64) TurnSettings {
+	data := readTail(path, tail)
+	var p fastjson.Parser
+	var s TurnSettings
+	for line := range bytes.Lines(data) {
+		v, err := p.ParseBytes(line)
+		if err != nil {
+			continue
+		}
+		a := v.Get("payload")
+		switch str(v.Get("type")) {
+		case "session_meta":
+			if a.Get("source", "subagent") != nil || str(a.Get("source")) == "subagent" {
+				return TurnSettings{}
+			}
+		case "turn_context":
+			s.Model = str(a.Get("model"))
+			s.Effort = str(a.Get("effort"))
+		case "token_usage_record":
+			s.Ctx = num(a.Get("usage", "input_tokens"))
+		case "event_msg":
+			if ctx := num(a.Get("info", "last_token_usage", "input_tokens")); ctx > 0 {
+				s.Ctx = ctx
+			}
+		}
+	}
+	if tail > 0 && int64(len(data)) == tail && (s.Effort == "" || s.Model == "") {
+		return codexSettings(path, 0)
+	}
+	return s
 }

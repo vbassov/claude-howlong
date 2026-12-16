@@ -45,7 +45,8 @@ func Requests(events []cclog.Event) []Request {
 // folder (~/.claude/claude-howlong/bin/ate), so that path is what is matched: a project folder that happens to be
 // called claude-howlong is not.
 func estimatorCommand(cmd string) bool {
-	return strings.Contains(strings.ReplaceAll(cmd, `\`, "/"), ".claude/claude-howlong")
+	path := strings.ReplaceAll(cmd, `\`, "/")
+	return strings.Contains(path, ".claude/claude-howlong") || (cclog.Codex && (strings.Contains(path, "/bin/ate codex ") || strings.Contains(path, "/bin/ate.ps1") && strings.Contains(path, " codex ")))
 }
 
 // IsWork is a tool call that does the task: not task-list bookkeeping, not the estimator's own program.

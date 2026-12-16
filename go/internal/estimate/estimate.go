@@ -340,7 +340,11 @@ func Run(input []byte, now time.Time) (*Result, error) {
 		session = cclog.LatestTurnSettings(project, 30, 2_000_000)
 	}
 	if str(counts["worker_model"]) == "" {
-		counts["worker_model"] = orElse(session.Model, "opus")
+		fallback := "opus"
+		if cclog.Codex {
+			fallback = ""
+		}
+		counts["worker_model"] = orElse(session.Model, fallback)
 	}
 	if str(counts["worker_effort"]) == "" && session.Effort != "" {
 		counts["worker_effort"] = session.Effort

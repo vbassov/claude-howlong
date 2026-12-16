@@ -5,6 +5,7 @@
 package main
 
 import (
+	"claude-howlong/internal/cclog"
 	"fmt"
 	"os"
 )
@@ -12,6 +13,10 @@ import (
 func main() {
 	if len(os.Args) < 2 {
 		usage()
+	}
+	if cclog.Codex && (os.Args[1] == "install" || os.Args[1] == "uninstall") {
+		fmt.Fprintln(os.Stderr, "Use the Codex plugin manager to install or remove How Long.")
+		os.Exit(2)
 	}
 	switch os.Args[1] {
 	case "calibrate":

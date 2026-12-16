@@ -27,7 +27,9 @@
 </div>
 
 <p align="center">
-  <a href="#install-in-one-minute">Install</a> &bull;
+  <a href="#codex">Install for Codex</a> &bull;
+  <a href="#install-in-one-minute">Install for Claude Code</a> &bull;
+  <a href="CHANGELOG.md">Changelog</a> &bull;
   <a href="#what-an-answer-looks-like">What you get</a> &bull;
   <a href="#who-needs-it-and-who-doesnt">Who needs it</a> &bull;
   <a href="#how-it-works">How it works</a> &bull;
@@ -38,6 +40,27 @@
 </p>
 
 ---
+
+## Codex
+
+How Long uses the same Go program for Codex and Claude Code. The Codex plugin estimates work in the current local thread. It reads rollouts under `$CODEX_HOME/sessions` and keeps its own rates, cache, database and program under `$CODEX_HOME/howlong`. The default home is `~/.codex`. Claude Code keeps its existing paths.
+
+Install from the default branch with the Codex CLI. The release workflow pins the verified binary checksums there after publishing.
+
+```sh
+codex plugin marketplace add vbassov/claude-howlong
+codex plugin add howlong@howlong
+```
+
+1. Confirm that `codex plugin list` shows **howlong@howlong** as installed and enabled.
+2. Review the plugin's SessionStart and Stop hooks in Settings → Hooks or `/hooks` in the CLI. Start a new session. SessionStart initializes missing rates and Stop updates estimates after each turn.
+3. Ask the **howlong** skill to estimate a task. Keep the estimate ID in the reply and continue the work in the same thread. A model needs at least 20 measured requests. If the history is too short, use Codex for a while and rerun calibration.
+
+For diagnostics, run `sh bin/ate codex compare -report` or `& ./bin/ate.ps1 codex compare -report`. Direct binary calls use `ATE_PROVIDER=codex`. The optional `ATE_PROJECTS_DIR` and `ATE_DATA_DIR` override the default locations. Give each provider its own data directory. Use the plugin manager for removal. The standalone install and uninstall commands manage Claude Code only.
+
+### Codex measurement limits
+
+The [hook transcript format can change](https://developers.openai.com/codex/hooks). The reader uses task boundaries and explicit user events, groups assistant messages and parallel calls by model response, and reads per-response usage or the legacy token count. Cached and reasoning tokens are included once. Tool wait time comes from call and output timestamps. A shell pipeline counts as one command. Opaque tool wrappers can hide individual operations. Subagent rollouts are separate streams and named-agent scoring is currently specific to Claude Code. Sessions without a local transcript cannot be scored automatically.
 
 ## Install in one minute
 

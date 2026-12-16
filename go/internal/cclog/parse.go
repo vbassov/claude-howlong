@@ -146,6 +146,9 @@ func (ps *Parser) LoadFile(path string) (*File, error) {
 // Parse reads transcript bytes. A line that is not valid JSON (the partial last line of a file Claude Code is
 // still writing) is skipped.
 func (ps *Parser) Parse(data []byte) *File {
+	if Codex {
+		return ps.parseCodex(data)
+	}
 	f := &File{}
 	states := map[string]*streamState{}
 	for len(data) > 0 {

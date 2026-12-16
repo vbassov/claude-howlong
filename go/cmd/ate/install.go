@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 
+	"claude-howlong/internal/cclog"
 	"claude-howlong/internal/install"
 )
 
@@ -56,6 +58,12 @@ func uninstallCmd(args []string, stdout, stderr io.Writer) int {
 // syncCmd is `ate sync`, the plugin's session-start hook: keep the agent text current, and measure the rates once
 // if that was never done. It prints nothing.
 func syncCmd(stderr io.Writer) int {
+	if cclog.Codex {
+		if _, err := os.Stat(filepath.Join(cclog.DataDir, "rates.json")); os.IsNotExist(err) {
+			calibrate([]string{"-lock"})
+		}
+		return 0
+	}
 	needs, err := install.Sync()
 	if err != nil {
 		fmt.Fprintln(stderr, "ate sync:", err)
