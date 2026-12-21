@@ -172,6 +172,7 @@ type Result struct {
 	Floor          float64      // known waits: the part no speed factor scales
 	MedianParts    Parts
 	Notes          []string
+	Approximate    string // set by the caller when another model's rates stood in for the worker's
 	ByScenario     []ScenarioSummary
 	Baseline       *float64 // likely calls x seconds per call (minutes)
 	LikelyCalls    float64
@@ -747,29 +748,4 @@ func sortedKeys(m map[string]bool) []string {
 	}
 	sort.Strings(out)
 	return out
-}
-
-// PickModel returns the calibrated model whose name contains `wanted` (case-insensitive); the one with the most
-// measured turns wins.
-func PickModel(r *rates.Rates, wanted string) (string, *rates.ModelRates, error) {
-	var best string
-	var bestRates *rates.ModelRates
-	names := make([]string, 0, len(r.Models))
-	for n := range r.Models {
-		names = append(names, n)
-	}
-	sort.Strings(names)
-	for _, n := range names {
-		if strings.Contains(strings.ToLower(n), strings.ToLower(wanted)) && (bestRates == nil || r.Models[n].Turns > bestRates.Turns) {
-			best, bestRates = n, r.Models[n]
-		}
-	}
-	if bestRates == nil {
-		avail := strings.Join(names, ", ")
-		if avail == "" {
-			avail = "none"
-		}
-		return "", nil, fmt.Errorf("no calibrated model matches '%s'. Available: %s", wanted, avail)
-	}
-	return best, bestRates, nil
 }

@@ -107,7 +107,8 @@ when it says so), rounded to whole minutes (seconds under 2 min), with its `Trac
 BOTH the minutes and the clock time they mean: run `date +%H:%M` once just before you write the output (the start time),
 and add P50, P10 and P90 to it:
 **About <P50> min (done about <start+P50>), likely <P10>–<P90> min (<start+P10>–<start+P90>)** (from <start>; <track record>; estimate id <id>).
-Never give only clock times or only minutes. When the task has several parts the user asked about (several agents,
+Never give only clock times or only minutes. When `ate estimate` printed an `Approximate:` line (the worker's model is
+too new to have been measured), add one sentence after that line saying so and which model's speed was used. When the task has several parts the user asked about (several agents,
 several steps), give one row per part in a table with the columns: Part | About (min) | Range (min) | Done at | Range (clock),
 plus a total row, all counted from the same start time. Then the details:
 

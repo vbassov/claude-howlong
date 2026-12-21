@@ -282,6 +282,7 @@ type Record struct {
 	TS          float64            `json:"ts"`
 	Project     string             `json:"project"`
 	Model       string             `json:"model"`
+	WantedModel string             `json:"wanted_model,omitempty"` // the worker's model, when Model only stands in for it
 	Worker      string             `json:"worker"`
 	Effort      string             `json:"effort"`
 	Task        string             `json:"task"`
@@ -357,7 +358,7 @@ func Run(input []byte, now time.Time) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	name, mr, err := model.PickModel(&r, str(counts["worker_model"]))
+	name, mr, borrowed, err := model.PickModel(&r, str(counts["worker_model"]))
 	if err != nil {
 		return nil, err
 	}
@@ -381,6 +382,10 @@ func Run(input []byte, now time.Time) (*Result, error) {
 		Task: str(counts["task"]), TaskType: orElse(str(counts["task_type"]), "other"), Counts: counts,
 		P10: round2(p10), P50: round2(p50), P90: round2(p90), RawP10: round2(res.P10), RawP50: round2(res.P50), RawP90: round2(res.P90),
 		Correction: corr, MedianTurns: res.MedianParts.Turns, RatesMade: r.Generated, Method: res.Method}
+	if borrowed != "" {
+		rec.WantedModel = str(counts["worker_model"])
+		res.Approximate = borrowed
+	}
 	if res.Wall != nil {
 		rec.Wall = map[string]float64{"p10": round2(res.Wall.P10), "p50": round2(res.Wall.P50), "p90": round2(res.Wall.P90)}
 	}
@@ -429,6 +434,9 @@ func Format(rec *Record, res *model.Result, corr *Correction, scored []Scored, p
 	w := func(f string, a ...any) { fmt.Fprintf(&b, f+"\n", a...) }
 	w("Estimate %s | worker %s at effort %s | %d simulated runs | rates from %s", rec.ID, rec.Model, orElse(rec.Effort, "unknown"), Simulations, rec.RatesMade)
 	w("P10 %.1f min | P50 %.1f min | P90 %.1f min", p10, p50, p90)
+	if res.Approximate != "" {
+		w("Approximate: %s.", res.Approximate)
+	}
 	if res.Wall != nil {
 		w("Wall clock until the last background result: P10 %.1f | P50 %.1f | P90 %.1f min (background work runs on its own; the AI time above counts only its launch)",
 			res.Wall.P10, res.Wall.P50, res.Wall.P90)

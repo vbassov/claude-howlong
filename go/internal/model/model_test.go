@@ -240,11 +240,52 @@ func TestPickModel(t *testing.T) {
 	small := *mr
 	small.Turns = 5
 	r.Models["claude-test-small"] = &small
-	if name, _, err := PickModel(r, "TEST"); err != nil || name != testModel {
-		t.Errorf("%v %v", name, err)
+	if name, _, note, err := PickModel(r, "TEST"); err != nil || name != testModel || note != "" {
+		t.Errorf("%v %v %v", name, note, err)
 	}
-	if _, _, err := PickModel(r, "gpt"); err == nil {
+	if _, _, _, err := PickModel(r, "gpt"); err == nil {
 		t.Error("no error for an unknown model")
+	}
+}
+
+func TestAModelNotYetMeasuredBorrowsTheClosestRates(t *testing.T) {
+	_, mr := makeRates()
+	rs := func(models map[string]int) *rates.Rates {
+		r := &rates.Rates{Models: map[string]*rates.ModelRates{}}
+		for n, turns := range models {
+			m := *mr
+			m.Turns = turns
+			r.Models[n] = &m
+		}
+		return r
+	}
+	all := rs(map[string]int{"claude-sonnet-4-6": 900, "claude-sonnet-5-5": 100, "claude-opus-5-5": 500, "claude-haiku-4-5-20251001": 30})
+	for _, c := range []struct {
+		wanted, want string
+		borrowed     bool
+	}{
+		{"claude-sonnet-5-5", "claude-sonnet-5-5", false},
+		{"claude-sonnet-5-5[1m]", "claude-sonnet-5-5", false},
+		{"claude-haiku-4-5", "claude-haiku-4-5-20251001", false}, // the release date is not a version
+		{"sonnet", "claude-sonnet-4-6", false},                   // an alias: the most measured
+		{"claude-sonnet-5-6", "claude-sonnet-5-5", true},         // the newest older version, not the most measured
+		{"claude-sonnet-5", "claude-sonnet-4-6", true},           // "5" is not "5-5"
+		{"claude-opus-4-8", "claude-opus-5-5", true},             // nothing older: the oldest newer one
+		{"claude-fable-5-2", "claude-sonnet-4-6", true},          // a family never measured: the most measured
+		{"claude-nova-1", "claude-sonnet-4-6", true},             // a family that does not exist yet
+	} {
+		name, got, note, err := PickModel(all, c.wanted)
+		if err != nil || name != c.want || got != all.Models[c.want] || (note != "") != c.borrowed {
+			t.Errorf("%s: got %q note %q err %v, want %q borrowed %v", c.wanted, name, note, err, c.want, c.borrowed)
+		}
+	}
+	for _, bad := range []string{"nonsense", "gpt"} {
+		if _, _, _, err := PickModel(all, bad); err == nil {
+			t.Errorf("%s: no error", bad)
+		}
+	}
+	if _, _, _, err := PickModel(rs(nil), "claude-sonnet-5-6"); err == nil {
+		t.Error("no rates at all must stay an error")
 	}
 }
 

@@ -16,6 +16,7 @@ import (
 
 	"claude-howlong/internal/cclog"
 	"claude-howlong/internal/estimate"
+	"claude-howlong/internal/model"
 	"claude-howlong/internal/notify"
 	"claude-howlong/internal/rates"
 	"claude-howlong/internal/store"
@@ -277,8 +278,37 @@ var SpawnCalibrate = func() error {
 // RecalibrateIfStale measures the rates again (in a detached process) when rates.json is a day old, missing or
 // written in an older format. Many sessions stop at once: the lock keeps it to one calibration at a time.
 func RecalibrateIfStale(now float64) (bool, error) {
+	return recalibrateIfOlder(now, RecalibrateDays*86400)
+}
+
+// FallbackRecalibrateSeconds: while a session works with a model that has not been measured, the rates are measured
+// again this often, so its own numbers arrive soon after it has enough turns.
+const FallbackRecalibrateSeconds = 3600.0
+
+// borrowsRates says whether an estimate of this session had to use another model's speed and that model is still
+// not in rates.json.
+func borrowsRates(transcript string, now float64) bool {
+	var r *rates.Rates
+	for _, est := range EstimatesInSession(transcript, now, WindowSeconds) {
+		if est.WantedModel == "" {
+			continue
+		}
+		if r == nil {
+			data, err := os.ReadFile(filepath.Join(cclog.DataDir, "rates.json"))
+			if err != nil || json.Unmarshal(data, &r) != nil || r == nil {
+				return false
+			}
+		}
+		if _, _, note, err := model.PickModel(r, est.WantedModel); err == nil && note != "" {
+			return true
+		}
+	}
+	return false
+}
+
+func recalibrateIfOlder(now, maxAge float64) (bool, error) {
 	path := filepath.Join(cclog.DataDir, "rates.json")
-	if info, err := os.Stat(path); err == nil && now-float64(info.ModTime().UnixNano())/1e9 < RecalibrateDays*86400 &&
+	if info, err := os.Stat(path); err == nil && now-float64(info.ModTime().UnixNano())/1e9 < maxAge &&
 		RatesFormat(path) >= rates.Format {
 		return false, nil
 	}
@@ -344,7 +374,11 @@ func Hook(stdin io.Reader, now float64) {
 			lines = append(lines, l)
 		}
 	}
-	started, err := RecalibrateIfStale(now)
+	maxAge := RecalibrateDays * 86400.0
+	if borrowsRates(hook.TranscriptPath, now) {
+		maxAge = FallbackRecalibrateSeconds
+	}
+	started, err := recalibrateIfOlder(now, maxAge)
 	if err != nil {
 		lines = append(lines, fmt.Sprintf("%s error: could not start calibration: %v", stamp(), err))
 	} else if started {

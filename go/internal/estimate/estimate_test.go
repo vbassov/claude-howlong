@@ -334,10 +334,32 @@ func TestKnownWaitsAreShiftedOnlyAroundTheFloor(t *testing.T) {
 	}
 }
 
-func TestWorkerDefaultsToOpusAndAMissingModelIsAnError(t *testing.T) {
+func TestAModelNotYetMeasuredStillGetsAnEstimateThatSaysSo(t *testing.T) {
 	isolate(t)
 	writeRates(t)
-	if _, err := Run([]byte(`{"scenarios":[{"reads":1}]}`), clock); err == nil || !strings.Contains(err.Error(), "no calibrated model matches 'opus'") {
+	res, err := Run([]byte(`{"worker_model":"claude-sonnet-5-6","scenarios":[{"reads":1}]}`), clock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Record.Model != "claude-test" || res.Record.WantedModel != "claude-sonnet-5-6" ||
+		!strings.Contains(res.Text, "Approximate: no measured turns for claude-sonnet-5-6 yet") {
+		t.Errorf("model %q wanted %q\n%s", res.Record.Model, res.Record.WantedModel, res.Text)
+	}
+	if res, err = Run([]byte(`{"worker_model":"claude-test","scenarios":[{"reads":1}]}`), clock); err != nil ||
+		res.Record.WantedModel != "" || strings.Contains(res.Text, "Approximate") {
+		t.Errorf("a measured model is not approximate: %v", err)
+	}
+}
+
+func TestWorkerDefaultsToOpusAndAnUnknownNameIsAnError(t *testing.T) {
+	isolate(t)
+	writeRates(t)
+	// no session to copy: "opus", which these rates do not have, so another model stands in and it says so
+	if res, err := Run([]byte(`{"scenarios":[{"reads":1}]}`), clock); err != nil || res.Record.WantedModel != "opus" {
+		t.Errorf("err %v", err)
+	}
+	if _, err := Run([]byte(`{"worker_model":"nonsense","scenarios":[{"reads":1}]}`), clock); err == nil ||
+		!strings.Contains(err.Error(), "no calibrated model matches 'nonsense'") {
 		t.Errorf("err %v", err)
 	}
 	if _, err := Run([]byte(`[1]`), clock); err == nil {

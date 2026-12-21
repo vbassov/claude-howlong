@@ -217,6 +217,7 @@ Or ask Claude Code: *"uninstall claude-howlong by running `ate uninstall`"*. On 
    - Work started in the background (an agent, a background command) costs only its launch; its run time is shown on a separate "wall clock until the last background result" line.
    - A command with a known duration (`fixed_seconds`, or `remaining_seconds` for a job already running) is a floor the range never drops below. Long jobs you time with `ate estimate -record-job NAME SECONDS` are used by name.
 3. A Stop hook (`ate autoscore`) compares each estimate with what really happened, once. Reading, answering and approving time is left out, and so is idle time waiting for background work. The measured window starts at your "go" (or at the estimate when Claude changed a file before any go): reading or measuring right after the estimate does not start it. Work done by a background agent is measured on that agent's own transcript; work spread over several sessions is not scored unless you give an end.
+   - A model too new to have been measured (fewer than 20 turns in your transcripts) still gets an estimate: it borrows the speed of the closest version of the same family, and the answer says so. Its own numbers take over by themselves; meanwhile the rates are measured again every hour instead of daily.
 4. After 10 scored estimates, the ranges correct themselves from your results and each answer carries its track record.
 
 The answer format (minutes and clock time, a table per part, written in Claude's own reply) is added to your `CLAUDE.md` by `ate install`.
